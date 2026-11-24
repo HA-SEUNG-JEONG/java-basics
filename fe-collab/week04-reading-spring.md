@@ -37,25 +37,25 @@
 
 | # | 요청 | 내 예측 (상태 코드 / 본문) |
 |---|------|------|
-| 1 | `GET /books` | |
-| 2 | `GET /books/abc` | |
-| 3 | `GET /books/99` | |
-| 4 | `POST /books` (로그인하지 않고, 올바른 본문) | |
-| 5 | 로그인 후 `POST /books` (올바른 본문). `Location` 헤더 값은? | |
-| 6 | 같은 `isbn` 으로 `POST /books` 한 번 더 | |
-| 7 | `POST /books` 에서 `author` 를 빼고 보냄 | |
-| 8 | `POST /books` 본문이 `{` 하나뿐 | |
-| 9 | `PUT /books/1` | |
-| 10 | `POST /books` 를 `Content-Type: text/plain` 으로 | |
-| 11 | `POST /members` 로 `{"name":"하승"}` | |
-| 12 | `POST /loans` 로 없는 회원(99)과 책 1 | |
-| 13 | `POST /loans` 로 회원 1, 책 1 (정상) | |
-| 14 | 13번을 똑같이 한 번 더 | |w
-| 15 | `GET /members/1/loans` (로그인 쿠키 없이) | |
-| 16 | `POST /loans/1/return` | |
-| 17 | 16번을 한 번 더 | |
-| 18 | `POST /loans/abc/return` | |
-| 19 | `POST /books` 에 빈 `isbn` 을 `Accept-Language: en` 으로 | |
+| 1 | `GET /books` | 200|
+| 2 | `GET /books/abc` | 200 , 올바른 답: 400, id : 형식이 올바르지 않습니다 |
+| 3 | `GET /books/99` | 200, 올바른 답 : 404 책을 찾을 수 없습니다: 99 |
+| 4 | `POST /books` (로그인하지 않고, 올바른 본문) | 404 / 로그인이 필요합니다, 올바른 답: 401 로그인이 필요합니다 |
+| 5 | 로그인 후 `POST /books` (올바른 본문). `Location` 헤더 값은? | 모르겠음, 올바른 답 : 201, Location: /books/1 |
+| 6 | 같은 `isbn` 으로 `POST /books` 한 번 더 | 409 / 같은 책입니다., 올바른 답: 409 이미 등록된 isbn입니다: 111 |
+| 7 | `POST /books` 에서 `author` 를 빼고 보냄 | 400 / author는 필수입니다., 올바른 답: 400 author : 공백일 수 없습니다. |
+| 8 | `POST /books` 본문이 `{` 하나뿐 | 500 , 올바른 답 : 400 요청 본문을 읽을 수 없습니다 (JSON 형식 확인)|
+| 9 | `PUT /books/1` | 201, 올바른 답 : 405 (Boot 기본 에러 JSON) |
+| 10 | `POST /books` 를 `Content-Type: text/plain` 으로 | 모르겠음, 올바른 답 : 415 (Boot 기본 에러 JSON) |
+| 11 | `POST /members` 로 `{"name":"하승"}` | 모르겠음, 올바른 답 : 로그인 없이 401, 로그인 후 201 Location: /members/1 |
+| 12 | `POST /loans` 로 없는 회원(99)과 책 1 | 201, 올바른 답 : 404 회원을 찾을 수 없습니다: 99 |
+| 13 | `POST /loans` 로 회원 1, 책 1 (정상) | 200, 올바른 답 : 201 Location: /loans/1 |
+| 14 | 13번을 똑같이 한 번 더 | 409, 올바른 답 : 409 이미 대출 중인 책입니다: 1|
+| 15 | `GET /members/1/loans` (로그인 쿠키 없이) | 404, 올바른 답 : 200 ([{...}]) |
+| 16 | `POST /loans/1/return` | 201, 올바른 답 : 200 (returnedAt 채워짐) |
+| 17 | 16번을 한 번 더 | 409 |
+| 18 | `POST /loans/abc/return` | 201, 올바른 답 : 400 id: 형식이 올바르지 않습니다 |
+| 19 | `POST /books` 에 빈 `isbn` 을 `Accept-Language: en` 으로 | 400, 올바른 답 : 400 isbn: must not be blank |
 
 서버를 켭니다. 8080 이 비어 있어야 합니다.
 

@@ -2,11 +2,11 @@
 
 **예상 시간:** 8~11시간 (하루 1시간 세션 10회) | **목표:** Spring 컨트롤러·서비스·리포지토리 코드를 읽고, 어노테이션이 URL·상태 코드·응답 JSON 으로 이어지는 길을 추적한다. 백엔드 PR 의 diff 를 보고 (1) 어떤 요청·응답이 바뀌는지 (2) 프론트 타입에 미치는 영향 (3) 확인할 질문 목록을 뽑아낸다.
 
-> 3주에서 `record`, 어노테이션, `Optional`, 예외를 읽는 법을 익혔습니다. 이번 주는 그 코드가 **HTTP 요청 하나** 를 어떻게 처리하는지 따라가고, 마지막에 PR diff 를 읽는 절차를 연습합니다. 1주(HTTP, curl)와 2주(REST 설계, JSON 계약)의 내용을 전제로 합니다.
+> 3주에서 `record`, 어노테이션, `Optional`, 예외를 읽는 법을 익혔습니다. 이번 주는 그 코드가 **HTTP 요청 하나** 를 어떻게 처리하는지 따라가고, 마지막에 PR diff 를 읽는 절차를 연습합니다. 1주 (HTTP, curl)와 2주 (REST 설계, JSON 계약)의 내용을 전제로 합니다.
 >
-> 준비물: JDK 21, `curl`, `jq`, `rsync`, `patch`(macOS 기본 설치), Node 22.12+ 와 pnpm 10+(PR 읽기 연습의 타입 확인 단계에서만). 읽기 자료는 참조 API `../labs/backend/week25` 의 소스입니다. 이 API 는 백엔드 팀이 준 API 이므로 **원본은 고치지 않고**, 코드를 바꿔 보는 실험은 모두 복사본에서 합니다.
+> 준비물: JDK 21, `curl`, `jq`, `rsync`, `patch`(macOS 기본 설치), Node 22.12+ 와 pnpm 10+ (PR 읽기 연습의 타입 확인 단계에서만). 읽기 자료는 참조 API `../../labs/backend/week25` 의 소스입니다. 이 API 는 백엔드 팀이 준 API 이므로 **원본은 고치지 않고**, 코드를 바꿔 보는 실험은 모두 복사본에서 합니다.
 >
-> 명령은 별도 언급이 없으면 저장소 루트에서 실행합니다. 서버는 `cd labs/backend && ./gradlew :week25:bootRun` 으로 8080 에 띄우고 `Ctrl+C` 로 끕니다. 처음 실행할 때 라이브러리를 내려받아 시간이 걸립니다. 이 문서에서 "서버가 실제로 돌려준 값" 이라고 쓴 출력은 모두 이 서버를 직접 호출해 얻은 것이고, 시각(`loanedAt`, `timestamp`)은 실행할 때마다 다릅니다.
+> 명령은 별도 언급이 없으면 저장소 루트에서 실행합니다. 서버는 `cd labs/backend && ./gradlew :week25:bootRun` 으로 8080 에 띄우고 `Ctrl+C` 로 끕니다. 처음 실행할 때 라이브러리를 내려받아 시간이 걸립니다. 이 문서에서 "서버가 실제로 돌려준 값" 이라고 쓴 출력은 모두 이 서버를 직접 호출해 얻은 것이고, 시각 (`loanedAt`, `timestamp`)은 실행할 때마다 다릅니다.
 
 ## 하루 1시간으로 나누면
 
@@ -146,14 +146,14 @@ cd ~/scratch/backend-copy
 
 | # | 파일과 고치는 곳 | 보낼 요청 | 어떻게 될까요? |
 |---|---|---|---|
-| a | `BookController.create` 의 `@Valid` 삭제 (`@RequestBody` 는 남김) | 로그인 후 `POST /books` 로 `{"isbn":"","title":"x","author":"y"}` | |
-| b | `ApiExceptionHandler` 의 `@RestControllerAdvice` 한 줄 삭제 | `GET /books/99`, 그리고 로그인 후 빈 `isbn` 으로 `POST /books` | |
-| c | `BookController` 맨 위(`create` 위)의 `@PostMapping` 을 `@PutMapping` 으로 | 로그인 후 `POST /books` | |
-| d | `BookController.get` 의 `@PathVariable long id` 에서 `@PathVariable ` 삭제 | `GET /books/1` | |
-| e | `BookController` 의 `@RequestMapping("/books")` 를 `"/book"` 으로 | `GET /books` | |
-| f | `BookController.create` 의 `@RequestBody ` 삭제 (`@Valid` 는 남김) | 로그인 후 올바른 JSON 본문으로 `POST /books` | |
-| g | `BookController` 위의 `@RestController` 를 `@org.springframework.stereotype.Controller` 로 | `GET /books`, `GET /books/1` | |
-| h | `LibraryService` 의 `@Transactional` 모두 삭제 (클래스 위 1곳 + 메서드 3곳) | 대출을 만든 뒤 `POST /loans/1/return` | |
+| a | `BookController.create` 의 `@Valid` 삭제 (`@RequestBody` 는 남김) | 로그인 후 `POST /books` 로 `{"isbn":"","title":"x","author":"y"}` | 런타임 에러 발생 |
+| b | `ApiExceptionHandler` 의 `@RestControllerAdvice` 한 줄 삭제 | `GET /books/99`, 그리고 로그인 후 빈 `isbn` 으로 `POST /books` | 모르겠음 |
+| c | `BookController` 맨 위(`create` 위)의 `@PostMapping` 을 `@PutMapping` 으로 | 로그인 후 `POST /books` | 모르겠음 |
+| d | `BookController.get` 의 `@PathVariable long id` 에서 `@PathVariable ` 삭제 | `GET /books/1` | 404 에러 |
+| e | `BookController` 의 `@RequestMapping("/books")` 를 `"/book"` 으로 | `GET /books` | 런타임 에러 |
+| f | `BookController.create` 의 `@RequestBody ` 삭제 (`@Valid` 는 남김) | 로그인 후 올바른 JSON 본문으로 `POST /books` | 조회 안됨 |
+| g | `BookController` 위의 `@RestController` 를 `@org.springframework.stereotype.Controller` 로 | `GET /books`, `GET /books/1` | 모르겠음 |
+| h | `LibraryService` 의 `@Transactional` 모두 삭제 (클래스 위 1곳 + 메서드 3곳) | 대출을 만든 뒤 `POST /loans/1/return` | 모르겠음 |
 
 <details>
 <summary>실제 결과 (예측을 적은 뒤에 여세요)</summary>
@@ -175,7 +175,7 @@ cd ~/scratch/backend-copy
 
 ### 3단계. 요청 한 건을 소스에서 직접 추적하기 (빈칸 채우기, 40분)
 
-`POST /loans` 한 건이 지나가는 곳을 아래 표의 빈칸에 채우세요. 모든 답은 `../labs/backend/week25/src/main/java/library/` 의 소스에 있습니다. 파일 이름과 줄을 찾아 적는 연습입니다.
+`POST /loans` 한 건이 지나가는 곳을 아래 표의 빈칸에 채우세요. 모든 답은 `../../labs/backend/week25/src/main/java/library` 의 소스에 있습니다. 파일 이름과 줄을 찾아 적는 연습입니다.
 
 | 단계 | 질문 | 내 답 (파일과 코드) |
 |---|---|---|
@@ -432,7 +432,7 @@ true
 - `Engine` 은 한 번만 만들어져 `Car` 와 `Driver` 가 **같은 객체** 를 공유합니다(`true`). Spring 의 기본인 싱글톤 빈이고, 그래서 서비스에 요청마다 바뀌는 상태를 필드로 두면 안 됩니다.
 - 표시가 없는 클래스(`String`)는 컨테이너가 모릅니다. Spring 이 "그 타입의 빈이 없다" 고 시작하지 못하는 이유와 같습니다.
 
-더 알고 싶다면 [Spring IoC/DI](../archive/java-24weeks/week21-spring-ioc-di.md) 를 참고하세요. 그 문서는 직접 만드는 관점입니다.
+더 알고 싶다면 [Spring IoC/DI](../../archive/java-24weeks/week21-spring-ioc-di.md) 를 참고하세요. 그 문서는 직접 만드는 관점입니다.
 
 ### 리포지토리는 인터페이스뿐이다
 
@@ -940,11 +940,11 @@ src/api/library.ts(8,56): error TS2353: Object literal may only specify known pr
 - PR 2: 이름 변경은 타입 검사가 잡지만(`typecheck`), 선택적 파라미터라서 **런타임에는 조용히 무시** 됩니다. 값 규칙(`pattern`)은 타입에 안 나타납니다.
 - PR 3: 계약 층 파일이 안 바뀌어도 계약이 바뀔 수 있고, 그 변화는 타입 검사로도 스펙 비교로도 잡히지 않습니다. **테스트 diff 와 서비스의 `throw` 를 읽어야** 합니다.
 
-더 알고 싶다면 [REST API 만들기](../archive/java-24weeks/week22-rest-api.md) 를 참고하세요. 그 문서는 같은 구조를 직접 만드는 관점입니다.
+더 알고 싶다면 [REST API 만들기](../../archive/java-24weeks/week22-rest-api.md) 를 참고하세요. 그 문서는 같은 구조를 직접 만드는 관점입니다.
 
 ## 연습문제
 
-1. 1단계 19개 요청 중 응답 본문에 `message` 가 **없는** 것은 몇 번인가요? 프론트의 `ApiError` 는 그런 응답을 받으면 어떻게 하나요? (`../labs/frontend/src/api/client.ts` 의 `messageOf` 를 읽어 보세요)
+1. 1단계 19개 요청 중 응답 본문에 `message` 가 **없는** 것은 몇 번인가요? 프론트의 `ApiError` 는 그런 응답을 받으면 어떻게 하나요? (`../../labs/frontend/src/api/client.ts` 의 `messageOf` 를 읽어 보세요)
 2. `MemberController.create` 와 `LoanController.giveBack` 을 7절의 표를 보지 않고 읽어서, URL, 로그인 필요 여부, 성공 코드, 실패 코드를 표로 만들고 7절의 표와 비교하세요.
 3. `GET /books` 의 `keyword` 를 `@RequestParam String keyword`(필수)로 바꾸는 PR 이 왔다고 가정하세요. 프론트에서 `keyword` 없이 호출하면 어떻게 되나요? 생성 타입의 `keyword?: string` 은 어떻게 바뀌나요? 복사본에서 확인해 보세요.
 4. 컨트롤러에 `@DeleteMapping("/{id}")` 로 책 삭제를 추가하는 PR 을 상상하세요. 이 PR 이 올바르게 완성되려면 최소 어느 파일 어느 부분이 같이 바뀌어야 하나요? (힌트: 6절)
